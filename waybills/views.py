@@ -18,7 +18,7 @@ from django.shortcuts import render
 
 from django.contrib.auth.decorators import login_required
 
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
@@ -26,7 +26,7 @@ from asgiref.sync import async_to_sync
 
 class TodayWaybillList(APIView):
     """GET /api/waybills/today/ — накладные на сегодня и незавершённые с прошлых дней."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
         today = date.today()
