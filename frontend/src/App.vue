@@ -1,31 +1,29 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
+import WaybillTable from './components/WaybillTable.vue'
+
+// ref делает переменную "реактивной". Если она меняется — экран обновляется сам!
+const waybills = ref<any[]>([])
 
 onMounted(async () => {
-  console.log("Vue запущен! Пробуем стучаться в Django...");
   try {
     const response = await fetch('http://127.0.0.1:8000/api/waybills/today/', {
-      method: 'GET',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      }
+      credentials: 'include'
     });
-    
-    // Проверяем, успешен ли запрос (код 200)
-    console.log("Статус ответа от Django:", response.status);
-    
     const data = await response.json();
-    console.log("🔥 Данные из Django прилетели:", data);
+    // Сохраняем данные в реактивную переменную
+    waybills.value = data; 
+    console.log("Данные загружены в таблицу!");
   } catch (error) {
-    console.error("❌ Ошибка при запросе:", error);
+    console.error("Ошибка:", error);
   }
 })
 </script>
 
 <template>
   <div class="container mt-4">
-    <h1>Мое приложение на Vue</h1>
-    <p>Загляни в консоль браузера (F12), чтобы увидеть данные из Django!</p>
+    <h2>🚚 Доставки на сегодня (Vue)</h2>
+    <!-- Передаем данные в наш компонент -->
+    <WaybillTable :waybills="waybills" />
   </div>
 </template>
