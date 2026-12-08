@@ -40,7 +40,7 @@ class TodayWaybillList(APIView):
     
 class UpdateStatus(APIView):
     """PATCH /api/waybills/<id>/status/ — сменить статус накладной."""
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     # Допустимые переходы: откуда → куда можно
     ALLOWED_TRANSITIONS = {
