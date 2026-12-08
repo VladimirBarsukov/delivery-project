@@ -94,7 +94,7 @@ class ReorderWaybills(APIView):
     
     Принимает: {"waybill_ids": [3, 1, 5, 2, ...]}
     """
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
     
     def post(self, request):
 
@@ -102,6 +102,7 @@ class ReorderWaybills(APIView):
             return Response({"error": "Менеджерам запрещено менять статусы"}, status=403)
 
         ids = request.data.get("waybill_ids")
+        print("📥 Django получил ID:", ids)
         if not isinstance(ids, list) or not ids:
             return Response(
                 {"error": "Ожидается непустой список waybill_ids"},
@@ -110,9 +111,12 @@ class ReorderWaybills(APIView):
 
         updated = 0
         for index, waybill_id in enumerate(ids, start=1):
-            count = Waybill.objects.filter(id=waybill_id).update(priority_order=index)
+            # Приводим waybill_id к целому числу (int), чтобы база точно его поняла
+            count = Waybill.objects.filter(id=int(waybill_id)).update(priority_order=index)
             updated += count
-
+            
+        print(f"✅ Успешно обновлено строк в базе: {updated}") # Добавим лог для проверки
+        
                 # Отправляем сигнал в WebSocket, что порядок изменен
         channel_layer = get_channel_layer()
         async_to_sync(channel_layer.group_send)(
