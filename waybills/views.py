@@ -18,7 +18,7 @@ from django.shortcuts import render
 
 from django.contrib.auth.decorators import login_required
 
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
 
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
@@ -28,7 +28,7 @@ from django.db import transaction
 
 class TodayWaybillList(APIView):
     """GET /api/waybills/today/ — накладные на сегодня и незавершённые с прошлых дней."""
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         today = date.today()
@@ -42,7 +42,7 @@ class TodayWaybillList(APIView):
     
 class UpdateStatus(APIView):
     """PATCH /api/waybills/<id>/status/ — сменить статус накладной."""
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     # Допустимые переходы: откуда → куда можно
     ALLOWED_TRANSITIONS = {
@@ -96,7 +96,7 @@ class ReorderWaybills(APIView):
     
     Принимает: {"waybill_ids": [3, 1, 5, 2, ...]}
     """
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     
     def post(self, request):
 
@@ -118,6 +118,14 @@ class ReorderWaybills(APIView):
                 updated += count
         
         print(f"✅ Успешно обновлено строк в базе: {updated}")
+                # Отправляем сигнал в WebSocket, что порядок изменен
+        channel_layer = get_channel_layer()
+        async_to_sync(channel_layer.group_send)(
+            "waybills_updates",
+            {
+                "type": "waybills_reordered" # <--- Новый тип события
+            }
+        )
         return Response({"updated": updated})
         
                 # Отправляем сигнал в WebSocket, что порядок изменен
