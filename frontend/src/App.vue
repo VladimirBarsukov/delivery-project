@@ -14,7 +14,8 @@ const getCookie = (name: string) => {
 const loadWaybills = async () => {
   try {
     const response = await fetch('http://127.0.0.1:8000/api/waybills/today/', {
-      credentials: 'include'
+      credentials: 'include',
+      cache: 'no-store'
     });
     waybills.value = await response.json();
   } catch (error) {
@@ -28,57 +29,51 @@ const updateStatus = async (id: number, newStatus: string) => {
     const response = await fetch(`http://127.0.0.1:8000/api/waybills/${id}/status/`, {
       method: 'PATCH',
       credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': csrfToken || ''
-      },
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken || '' },
       body: JSON.stringify({ status: newStatus })
     });
-
-    if (response.ok) {
-      await loadWaybills();
-    } else {
-      const err = await response.json().catch(() => ({}));
-      alert("Ошибка: " + (err.error || `Код ${response.status}`));
-    }
+    if (response.ok) await loadWaybills();
   } catch (error) {
-    console.error("Ошибка сети:", error);
+    console.error(error);
   }
 }
+
+// Умная очередь
+let isSaving = false;
+let pendingIds: number[] | null = null;
 
 const reorderWaybills = async (ids: number[]) => {
-  console.log("🚀 App.vue отправляет на сервер:", ids)
-  try {
-    const csrfToken = getCookie('csrftoken');
-    const response = await fetch('http://127.0.0.1:8000/api/waybills/reorder/', {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': csrfToken || ''
-      },
-      body: JSON.stringify({ waybill_ids: ids })
-    });
+  pendingIds = [...ids]; // Делаем копию
+  if (isSaving) return;
+  
+  isSaving = true;
+  while (pendingIds) {
+    const idsToSave = pendingIds;
+    pendingIds = null;
 
-    if (response.ok) {
-      // Если сервер сохранил, принудительно загружаем свежие данные из базы
-      await loadWaybills(); 
-    } else {
-      console.error("Ошибка при сохранении порядка");
+    try {
+      const csrfToken = getCookie('csrftoken');
+      await fetch('http://127.0.0.1:8000/api/waybills/reorder/', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken || '' },
+        body: JSON.stringify({ waybill_ids: idsToSave })
+      });
+      console.log("✅ Сохранено в базу:", idsToSave);
+    } catch (error) {
+      console.error("Ошибка сети:", error);
     }
-  } catch (error) {
-    console.error("Ошибка сети:", error);
   }
+  isSaving = false;
 }
 
-onMounted(() => {
-  loadWaybills();
-})
+onMounted(() => { loadWaybills(); })
 </script>
 
 <template>
   <div class="container mt-4">
     <h2>🚚 Доставки на сегодня (Vue)</h2>
+    <!-- ВОЗВРАЩАЕМ v-model:waybills для идеальной синхронизации -->
     <WaybillTable 
       v-model:waybills="waybills" 
       @update-status="updateStatus" 

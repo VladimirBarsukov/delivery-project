@@ -23,6 +23,8 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
+from django.db import transaction
+
 
 class TodayWaybillList(APIView):
     """GET /api/waybills/today/ — накладные на сегодня и незавершённые с прошлых дней."""
@@ -110,12 +112,13 @@ class ReorderWaybills(APIView):
             )
 
         updated = 0
-        for index, waybill_id in enumerate(ids, start=1):
-            # Приводим waybill_id к целому числу (int), чтобы база точно его поняла
-            count = Waybill.objects.filter(id=int(waybill_id)).update(priority_order=index)
-            updated += count
-            
-        print(f"✅ Успешно обновлено строк в базе: {updated}") # Добавим лог для проверки
+        with transaction.atomic():
+            for index, waybill_id in enumerate(ids, start=1):
+                count = Waybill.objects.filter(id=int(waybill_id)).update(priority_order=index)
+                updated += count
+        
+        print(f"✅ Успешно обновлено строк в базе: {updated}")
+        return Response({"updated": updated})
         
                 # Отправляем сигнал в WebSocket, что порядок изменен
         channel_layer = get_channel_layer()

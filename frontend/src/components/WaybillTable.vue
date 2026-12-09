@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
+import { nextTick } from 'vue'
 
-// Используем defineModel для легального обновления данных из родителя
+// ВОЗВРАЩАЕМ defineModel, чтобы App.vue и таблица были единым целым
 const waybills = defineModel<any[]>('waybills', { required: true })
-
 const emit = defineEmits(['update-status', 'reorder'])
 
 const getStatusColor = (status: string) => {
@@ -14,10 +14,12 @@ const getStatusColor = (status: string) => {
   return colors[status] || 'secondary'
 }
 
-const onDragEnd = () => {
-  // Берем актуальный порядок из waybills и отправляем наверх
+const onDragEnd = async () => {
+  // Ждем один тик, чтобы VueDraggable точно обновил массив waybills
+  await nextTick()
+  // Делаем копию массива, чтобы во время отправки на сервер он не изменился
   const newOrder = waybills.value.map(w => w.id)
-  console.log("👉 Из таблицы уходит новый порядок ID:", newOrder)
+  console.log("👉 Отправляем ФИНАЛЬНЫЙ порядок:", newOrder)
   emit('reorder', newOrder)
 }
 </script>
@@ -35,8 +37,6 @@ const onDragEnd = () => {
           <th>Действия</th>
         </tr>
       </thead>
-      
-      <!-- VueDraggable заменяет обычный tbody и добавляет магию перетаскивания -->
       <VueDraggable 
         v-model="waybills" 
         tag="tbody" 
@@ -45,7 +45,6 @@ const onDragEnd = () => {
       >
         <tr v-for="(w, index) in waybills" :key="w.id">
           <td>
-            <!-- Та самая иконка-ручка, за которую тянем -->
             <span class="drag-handle badge bg-secondary fs-6" style="cursor: grab; user-select: none;">
               ☰
             </span>
