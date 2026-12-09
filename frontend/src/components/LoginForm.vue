@@ -7,9 +7,13 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 
+// Автоматически определяем хост (localhost или IP телефона)
+const API_HOST = window.location.hostname;
+const API_BASE = `http://${API_HOST}:8000`;
+
 const handleLogin = async () => {
   try {
-    const response = await fetch('http://127.0.0.1:8000/api/token/', {
+    const response = await fetch(`${API_BASE}/api/token/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -20,11 +24,10 @@ const handleLogin = async () => {
 
     if (response.ok) {
       const data = await response.json();
-      // Сохраняем токены в память браузера
       localStorage.setItem('access_token', data.access);
       localStorage.setItem('refresh_token', data.refresh);
       
-      emit('login-success'); // Сообщаем App.vue, что вход выполнен
+      emit('login-success');
     } else {
       error.value = 'Неверный логин или пароль';
     }
