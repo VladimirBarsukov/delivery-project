@@ -7,13 +7,10 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 
-// Автоматически определяем хост (localhost или IP телефона)
-const API_HOST = window.location.hostname;
-const API_BASE = `http://${API_HOST}:8000`;
 
 const handleLogin = async () => {
   try {
-    const response = await fetch(`${API_BASE}/api/token/`, {
+    const response = await fetch(`/api/token/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

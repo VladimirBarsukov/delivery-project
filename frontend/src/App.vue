@@ -4,33 +4,24 @@ import WaybillTable from './components/WaybillTable.vue'
 import LoginForm from './components/LoginForm.vue'
 
 const waybills = ref<any[]>([])
-const isAuthenticated = ref(false) // Флаг: залогинен ли пользователь
+const isAuthenticated = ref(false)
 
-// Автоматически определяем хост
-const API_HOST = window.location.hostname;
-const API_BASE = `http://${API_HOST}:8000`;
-
-// Получаем токен из памяти
 const getToken = () => localStorage.getItem('access_token');
 
 const loadWaybills = async () => {
   const token = getToken();
-  if (!token) return; // Если токена нет, не стучимся
+  if (!token) return;
 
   try {
-    const response = await fetch(`${API_BASE}/api/waybills/today/`, {
-      headers: {
-        'Authorization': `Bearer ${token}` // <--- Передаем токен!
-      },
+    const response = await fetch('/api/waybills/today/', {
+      headers: { 'Authorization': `Bearer ${token}` },
       cache: 'no-store'
     });
     
     if (response.status === 401) {
-      // Если токен протух — разлогиниваем
       logout();
       return;
     }
-    
     waybills.value = await response.json();
   } catch (error) {
     console.error("Ошибка при загрузке:", error);
@@ -40,11 +31,11 @@ const loadWaybills = async () => {
 const updateStatus = async (id: number, newStatus: string) => {
   const token = getToken();
   try {
-    const response = await fetch(`${API_BASE}/api/waybills/${id}/status/`, {
+    const response = await fetch(`/api/waybills/${id}/status/`, {
       method: 'PATCH',
       headers: { 
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` // <--- Передаем токен!
+        'Authorization': `Bearer ${token}` 
       },
       body: JSON.stringify({ status: newStatus })
     });
@@ -59,17 +50,15 @@ const syncWith1C = async () => {
   if (!token) return;
 
   try {
-    const response = await fetch(`${API_BASE}/api/waybills/sync/`, {
+    const response = await fetch('/api/waybills/sync/', {
       method: 'POST',
-      headers: { 
-        'Authorization': `Bearer ${token}` 
-      }
+      headers: { 'Authorization': `Bearer ${token}` }
     });
     
     if (response.ok) {
       const data = await response.json();
       alert(`Синхронизация успешна! Добавлено: ${data.created}, обновлено: ${data.updated}`);
-      await loadWaybills(); // Обновляем таблицу
+      await loadWaybills();
     } else {
       alert("Ошибка при синхронизации");
     }
@@ -92,11 +81,11 @@ const reorderWaybills = async (ids: number[]) => {
     const idsToSave = pendingIds;
     pendingIds = null;
     try {
-      await fetch(`${API_BASE}/api/waybills/reorder/`, {
+      await fetch('/api/waybills/reorder/', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` // <--- Передаем токен!
+          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ waybill_ids: idsToSave })
       });
@@ -109,20 +98,27 @@ const reorderWaybills = async (ids: number[]) => {
 
 // WebSockets
 let ws: WebSocket | null = null;
+
 const connectWebSocket = () => {
-  ws = new WebSocket(`ws://${API_HOST}:8000/ws/waybills/`);
+  const wsProtocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+  ws = new WebSocket(`${wsProtocol}${window.location.host}/ws/waybills/`);
+
+  ws.onopen = () => console.log("✅ WebSocket подключен!");
+
   ws.onmessage = (event) => {
     const data = JSON.parse(event.data);
     if (data.type === "waybill_updated" || data.type === "waybills_reordered") {
       loadWaybills();
     }
   };
+
   ws.onclose = () => setTimeout(connectWebSocket, 3000);
 };
 
 const handleLoginSuccess = () => {
   isAuthenticated.value = true;
-  loadWaybills(); // Загружаем данные после входа
+  loadWaybills();
+  connectWebSocket(); 
 };
 
 const logout = () => {
@@ -130,10 +126,12 @@ const logout = () => {
   localStorage.removeItem('refresh_token');
   isAuthenticated.value = false;
   waybills.value = [];
-  if (ws) ws.close();
+  if (ws) {
+    ws.onclose = null; // Отключаем переподключение
+    ws.close();
+  }
 }
 
-// При запуске проверяем, есть ли уже токен в памяти
 onMounted(() => {
   const token = getToken();
   if (token) {
