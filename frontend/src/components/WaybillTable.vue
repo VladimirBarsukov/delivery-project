@@ -33,6 +33,7 @@ const onDragEnd = async () => {
           <th>№</th>
           <th>Адрес</th>
           <th class="d-none d-md-table-cell">Получатель</th>
+          <th class="d-none d-md-table-cell">Телефон</th>
           <th>Статус</th>
           <th>Действия</th>
         </tr>
@@ -45,13 +46,14 @@ const onDragEnd = async () => {
       >
         <tr v-for="(w, index) in waybills" :key="w.id">
           <td>
-            <span class="drag-handle badge bg-secondary fs-6" style="cursor: grab; user-select: none;">
-              ☰
+            <span class="drag-handle badge bg-secondary" style="cursor: grab; user-select: none; display: inline-flex; align-items: center; 
+            justify-content: center; width: 44px; height: 44px; font-size: 20px; border-radius: 8px;">☰
             </span>
           </td>
           <td>{{ index + 1 }}</td>
           <td>{{ w.address }}</td>
           <td class="d-none d-md-table-cell">{{ w.recipient_name || '—' }}</td>
+          <td class="d-none d-md-table-cell">{{ w.phone || '—' }}</td>
           <td>
             <span :class="`badge bg-${getStatusColor(w.status)}`">
               {{ w.status_display }}

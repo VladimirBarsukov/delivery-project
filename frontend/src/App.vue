@@ -54,6 +54,30 @@ const updateStatus = async (id: number, newStatus: string) => {
   }
 }
 
+const syncWith1C = async () => {
+  const token = getToken();
+  if (!token) return;
+
+  try {
+    const response = await fetch(`${API_BASE}/api/waybills/sync/`, {
+      method: 'POST',
+      headers: { 
+        'Authorization': `Bearer ${token}` 
+      }
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      alert(`Синхронизация успешна! Добавлено: ${data.created}, обновлено: ${data.updated}`);
+      await loadWaybills(); // Обновляем таблицу
+    } else {
+      alert("Ошибка при синхронизации");
+    }
+  } catch (error) {
+    console.error("Ошибка сети:", error);
+  }
+}
+
 // Умная очередь для Drag-and-Drop
 let isSaving = false;
 let pendingIds: number[] | null = null;
@@ -127,9 +151,19 @@ onMounted(() => {
     </div>
 
     <div v-else>
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>🚚 Доставки на сегодня (Vue)</h2>
-        <button @click="logout" class="btn btn-outline-secondary btn-sm">Выйти</button>
+      <!-- Используем flex-column для телефона и flex-md-row для компа -->
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+        <h2 class="mb-0">🚚 Доставки на сегодня</h2>
+        
+        <div class="d-flex align-items-center gap-2">
+          <span class="text-muted fw-bold">Осталось: {{ waybills.length }}</span>
+          
+          <button @click="syncWith1C" class="btn btn-outline-success btn-sm">
+            Синхронизировать
+          </button>
+          
+          <button @click="logout" class="btn btn-outline-secondary btn-sm">Выйти</button>
+        </div>
       </div>
       
       <WaybillTable 
